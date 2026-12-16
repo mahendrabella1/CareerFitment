@@ -316,22 +316,24 @@ export const clock = (ms: number) => { const s = Math.max(0, Math.round(ms / 100
 
 // ------------------------------------------------------------------ fairness flags
 
-export type Flag = "late" | "fast" | "away" | "new_account" | "same_device" | "same_network";
+export type Flag = "late" | "fast" | "away" | "camera" | "new_account" | "same_device" | "same_network";
 export const FLAG_TEXT: Record<Flag, string> = {
   late: "Submitted after the time ran out - not ranked",
   fast: "Very fast for the score (under 5 seconds an answer)",
   away: "Left the test page 3 or more times",
+  camera: "The camera went off or was covered during the test",
   new_account: "Account made after this championship opened",
   same_device: "Same device as another entry this week",
   same_network: "Same network as another entry (schools share one - check before acting)",
 };
 
 /** Flags from one entry on its own, worked out when it's submitted. */
-export function entryFlags(x: { count: number; answered: number; correct: number; timeMs: number; away: number; late: boolean; accountCreatedAt?: number | null; opensAt: number }): Flag[] {
+export function entryFlags(x: { count: number; answered: number; correct: number; timeMs: number; away: number; camOff?: number; late: boolean; accountCreatedAt?: number | null; opensAt: number }): Flag[] {
   const out: Flag[] = [];
   if (x.late) out.push("late");
   if (x.answered >= x.count / 2 && x.correct >= 0.6 * x.count && x.timeMs / Math.max(1, x.answered) < 5000) out.push("fast");
   if (x.away >= 3) out.push("away");
+  if ((x.camOff ?? 0) >= 1) out.push("camera");
   if (x.accountCreatedAt && x.accountCreatedAt > x.opensAt) out.push("new_account");
   return out;
 }

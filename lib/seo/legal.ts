@@ -30,7 +30,7 @@ export const PRIVACY: Block[] = [
     "**Payments** - if you pay, our payment provider (Razorpay) handles your card or UPI details. We keep the payment reference, amount and any coupon used - never card or bank details.",
     "**Messages and requests** - messages between you and your school or OneGrasp, and requests you send us (such as Spotlight, school partnership or privacy requests), with any file you attach.",
     "**Working professionals** - your Workplace Stress Check answers and results, and your experience band. For career-stage comparisons we keep one anonymous row (band and scores, no name or contact) per person.",
-    "**Weekly Championship** - if you take part: your answers, your time on each question, how often you left the test page, a random code saved in your browser to tell devices apart, and a scrambled (hashed) form of your network address. We use these only to score the contest and keep it fair. Your first name, the first letter of your last name, your class and your score appear on the leaderboard for other signed-in students. If you win, we use your contact details to check your entry and pay the prize (to a parent or guardian if you are under 18).",
+    "**Weekly Championship** - if you take part: your answers, your time on each question, how often you left the test page, how often your camera went off or was covered during the test (the camera picture itself stays on your device - it is never recorded or sent to us), a random code saved in your browser to tell devices apart, and a scrambled (hashed) form of your network address. We use these only to score the contest and keep it fair. Your first name, the first letter of your last name, your class and your score appear on the leaderboard for other signed-in students. If you win, we use your contact details to check your entry and pay the prize (to a parent or guardian if you are under 18).",
     "**Technical data** - your IP address and browser details (used briefly to keep the service secure, for example to stop spam), and settings saved in your own browser (such as drafts and which page you were on).",
   ] },
   { h2: "Why we use it" },
@@ -138,7 +138,8 @@ export const CHAMPIONSHIP_RULES: Block[] = [
   { ul: [
     "Work on your own. Help from another person, AI tools, calculators, search engines or other websites isn't allowed.",
     "Don't share or post the questions while the championship is open.",
-    "To keep it fair, we look at signals such as unusually fast answers, leaving the test page, and entries from the same device or network. A person checks them - a signal on its own doesn't disqualify anyone (schools and families often share a network).",
+    "The test is supervised: your camera must be on for the whole test, with your face in view, and you see yourself in a corner of the screen. Nothing is recorded or sent to us - the picture stays on your device. Your browser only counts the times the camera went off or the picture went dark (for example, a covered lens), and we see that count. If the camera goes off, the questions are hidden until it's back on, and the timer keeps running.",
+    "To keep it fair, we look at signals such as unusually fast answers, leaving the test page, the camera going off, and entries from the same device or network. A person checks them - a signal on its own doesn't disqualify anyone (schools and families often share a network).",
     "We may remove an entry or withhold a prize if we have good reason to believe these rules were broken. If you think we got it wrong, write to support@onegrasp.com and we'll look again.",
   ] },
   { h2: "Prizes" },

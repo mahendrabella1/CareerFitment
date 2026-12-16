@@ -196,6 +196,12 @@ test("the public rules and the privacy policy say what the code does", async () 
   for (const s of ["free", "One account per person", "parent's or guardian's permission", "90 seconds", "less time", "first letter of your last name", "same device or network"]) assert.ok(rules.includes(s), `rules say: ${s}`);
   assert.equal(R.GRACE_MS, 90_000, "the 90 seconds in the rules");
   assert.ok(text(PRIVACY).includes("Weekly Championship") && text(PRIVACY).includes("hashed"), "privacy covers what the championship collects");
+  // The camera: required, never recorded - only the off/covered count is sent (components/championship/camera.tsx).
+  assert.ok(rules.includes("camera must be on") && rules.includes("Nothing is recorded or sent"), "rules explain the camera");
+  assert.ok(text(PRIVACY).includes("camera went off") && text(PRIVACY).includes("never recorded or sent"), "privacy explains the camera count");
+  assert.deepEqual(R.entryFlags({ count: 20, answered: 10, correct: 5, timeMs: 600_000, away: 0, camOff: 2, late: false, opensAt: 0 }), ["camera"], "camera off -> flag");
+  assert.deepEqual(R.entryFlags({ count: 20, answered: 10, correct: 5, timeMs: 600_000, away: 0, camOff: 0, late: false, opensAt: 0 }), [], "camera stayed on -> no flag");
+  assert.ok(R.FLAG_TEXT.camera, "the admin sees what the camera flag means");
   assert.ok(text(TERMS).includes("/championship/rules"));
   const sitemap = (await import("../../app/sitemap.ts")).default();
   assert.ok(sitemap.some((u) => u.url.endsWith("/championship/rules")));

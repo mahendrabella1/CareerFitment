@@ -607,7 +607,7 @@ function Detail({ id, champs, onBack, onChanged }: { id: string; champs: Champio
     : ph === "upcoming" ? { color: C.blue, text: <>Students can see it on their dashboard. It opens {istText(c.opensAt)} ({span(c.opensAt - now)} from now).</> }
     : ph === "live" ? { color: C.green, text: <>Live now - closes {istText(c.closesAt)} ({span(c.closesAt - now)} left). {count((e) => e.status === "submitted")} finished, {started} started so far.</> }
     : ph === "closed" ? { color: C.amber, text: <>Closed. Next: look through the top entries of each group (open a row for flags and answers), remove any that aren&apos;t fair, then publish the results.</>, action: <button style={pri} disabled={!!busy} onClick={() => void publish()}>Publish results</button> }
-    : { color: C.ink, text: <>Results published {c.results ? istText(c.results.publishedAt) : ""}. Next: verify each winner, pay them, and record the payment reference in their row.</> };
+    : { color: C.ink, text: <>Results published {c.results ? istText(c.results.publishedAt) : ""}. Next: verify each winner (a short video call, with a parent for under-18s), pay them, and record the payment reference in their row.</> };
 
   return (
     <div style={{ maxWidth: 1180 }}>
@@ -764,6 +764,7 @@ function EntryDetails({ e, c, review, busy }: { e: Row; c: Championship; review:
           {kv("Finished", e.submittedAt ? `${istText(e.submittedAt)} · ${e.status}` : e.status)}
           {kv("Answered", e.answered !== undefined ? `${e.answered}/${e.count} · ${e.correct} right` : "–")}
           {kv("Left the page", `${e.away ?? 0} time${e.away === 1 ? "" : "s"}`)}
+          {kv("Camera off / covered", e.camOff === undefined ? "–" : `${e.camOff} time${e.camOff === 1 ? "" : "s"}`)}
           {kv("Account made", e.accountCreatedAt ? new Date(e.accountCreatedAt).toLocaleDateString("en-IN") : "unknown")}
         </dl>
       </div>
@@ -819,10 +820,10 @@ function EntryDetails({ e, c, review, busy }: { e: Row; c: Championship; review:
 
 function downloadCsv(c: Championship, entries: Row[], rankOf: Map<string, number>) {
   const cell = (v: unknown) => { const s = v === undefined || v === null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const head = ["week", "group", "rank", "name", "shown_as", "class", "school", "city", "email", "phone", "age", "status", "correct", "questions", "time", "started_ist", "finished_ist", "left_page", "flags", "verified", "paid_amount", "paid_ref", "removed_reason", "note"];
+  const head = ["week", "group", "rank", "name", "shown_as", "class", "school", "city", "email", "phone", "age", "status", "correct", "questions", "time", "started_ist", "finished_ist", "left_page", "camera_off", "flags", "verified", "paid_amount", "paid_ref", "removed_reason", "note"];
   const rows = [...entries].sort((a, b) => a.group.localeCompare(b.group) || (rankOf.get(a.id) ?? 1e9) - (rankOf.get(b.id) ?? 1e9)).map((e) => [
     c.id, groupById(e.group)?.classes, rankOf.get(e.id) ?? "", e.name, e.display, e.cls, e.contact?.institution, e.contact?.city, e.contact?.email, e.contact?.phone, e.contact?.age,
-    e.status, e.correct ?? "", e.count, e.timeMs ? clock(e.timeMs) : "", istText(e.startedAt, true), e.submittedAt ? istText(e.submittedAt, true) : "", e.away ?? 0,
+    e.status, e.correct ?? "", e.count, e.timeMs ? clock(e.timeMs) : "", istText(e.startedAt, true), e.submittedAt ? istText(e.submittedAt, true) : "", e.away ?? 0, e.camOff ?? "",
     e.allFlags.join(" "), e.review?.verified ? "yes" : "", e.review?.paid?.amount ?? "", e.review?.paid?.ref ?? "", e.review?.dq?.reason ?? "", e.review?.note ?? "",
   ]);
   const csv = [head, ...rows].map((r) => r.map(cell).join(",")).join("\n");

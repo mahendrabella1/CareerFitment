@@ -19,6 +19,7 @@ import { APT_CSS, QuestionView, Review, type Logged } from "@/components/aptitud
 import { GROUPS, clock, groupById, istText, practiceTopics, rupees, themeById, type GroupId } from "@/lib/championship/rules";
 import type { BoardView, StudentView } from "@/lib/championship/server";
 import type { PublicQuestion } from "@/lib/championship/paper";
+import { CameraCheck, CamSupervision, useCamera, type Camera } from "./camera";
 
 export const CHAMP_ACCENT = "#b45309";
 
@@ -81,6 +82,8 @@ export function ChampionshipPage() {
   // new tab from the dashboard) - ask the server only once it has.
   const { user, loading: authLoading } = useAuth();
   const uid = user?.uid ?? null;
+  // Required camera, never recorded (./camera.tsx) - on from Start to Submit.
+  const cam = useCamera();
 
   const load = useCallback(async (g?: GroupId | null) => {
     try {
@@ -105,7 +108,7 @@ export function ChampionshipPage() {
   if (run) {
     return (
       <Shell>
-        <ChampRunner run={run} onDone={(r) => { setRun(null); setJustDone(r); window.scrollTo({ top: 0 }); void load(tab); }} />
+        <ChampRunner run={run} cam={cam} onDone={(r) => { cam.watch(false); cam.stop(); setRun(null); setJustDone(r); window.scrollTo({ top: 0 }); void load(tab); }} />
       </Shell>
     );
   }
@@ -147,8 +150,8 @@ export function ChampionshipPage() {
         </div>
         {c && (
           <div className="ch-hero-side">
-            <StatusBox view={view} now={now} phase={phase!} inMyGroup={inMyGroup} justDone={justDone}
-              onRun={(r) => { setJustDone(null); setRun(r); window.scrollTo({ top: 0 }); }} skew={skew.current} />
+            <StatusBox view={view} now={now} phase={phase!} inMyGroup={inMyGroup} justDone={justDone} cam={cam}
+              onRun={(r) => { setJustDone(null); cam.watch(true); setRun(r); window.scrollTo({ top: 0 }); }} skew={skew.current} />
           </div>
         )}
       </section>
@@ -201,7 +204,7 @@ export function ChampionshipPage() {
           <div><b>A new challenge every week</b><p>Maths, logic, English, money maths, puzzles, data - a different theme each week, at the level of your own class.</p></div>
           <div><b>Your own questions</b><p>Everyone in your group gets the same topics at the same levels, but your numbers are your own - so sharing answers doesn&apos;t help.</p></div>
           <div><b>One attempt, on the clock</b><p>The timer starts when you press Start and keeps running on our server, even if you close the page. No marks are lost for a wrong answer.</p></div>
-          <div><b>Fair winners</b><p>Most right answers wins; a tie goes to the faster time. {view.settings.showPrize ? "We check every winner before the prize is paid - for students under 18, to a parent or guardian." : "We check the top entries before the results are published."}</p></div>
+          <div><b>Fair winners</b><p>Most right answers wins; a tie goes to the faster time. Your camera stays on while you take it - nothing is recorded. {view.settings.showPrize ? "We check every winner before the prize is paid - for students under 18, to a parent or guardian." : "We check the top entries before the results are published."}</p></div>
         </div>
       </section>
 
@@ -226,9 +229,10 @@ export function ChampionshipPage() {
 
 // ------------------------------------------------------------------ the box beside the title: start, resume, result
 
-function StatusBox({ view, now, phase, inMyGroup, justDone, onRun, skew }: {
-  view: StudentView; now: number; phase: string; inMyGroup: boolean; justDone: SubmitResult | null; onRun: (r: Run) => void; skew: number;
+function StatusBox({ view, now, phase, inMyGroup, justDone, onRun, skew, cam }: {
+  view: StudentView; now: number; phase: string; inMyGroup: boolean; justDone: SubmitResult | null; onRun: (r: Run) => void; skew: number; cam: Camera;
 }) {
+  const camOn = cam.state === "on";
   const c = view.current!;
   const e = view.entry;
   const [open, setOpen] = useState(false);
@@ -255,7 +259,8 @@ function StatusBox({ view, now, phase, inMyGroup, justDone, onRun, skew }: {
         <span className="fp-kicker">In progress</span>
         <b className="ch-big">{until(e.deadline - now)}</b>
         <small>left on your paper. The timer kept running while you were away.</small>
-        <button className="fp-btn fp-btn-pri" onClick={() => onRun({ id: c.id, title: c.title, questions: e.questions!, deadline: e.deadline, skew })}>Carry on <Icon name="arrowRight" size={15} stroke={2} /></button>
+        <CameraCheck cam={cam} />
+        <button className="fp-btn fp-btn-pri" disabled={!camOn} onClick={() => onRun({ id: c.id, title: c.title, questions: e.questions!, deadline: e.deadline, skew })}>Carry on <Icon name="arrowRight" size={15} stroke={2} /></button>
       </div>
     );
   }
@@ -316,12 +321,15 @@ function StatusBox({ view, now, phase, inMyGroup, justDone, onRun, skew }: {
             <li>{short ? `Only ${until(left)} is left before it closes, so you'll have that long, not ${c.minutes} minutes.` : `You'll have ${c.minutes} minutes for ${c.count} questions.`} The timer starts now and keeps running even if you close the page.</li>
             <li>One attempt. No marks lost for wrong answers.</li>
             <li>Work on your own - no help from others, no calculator, no other tabs. Entries that look unfair are removed and can&apos;t win.</li>
+            <li>Your camera stays on for the whole test, with your face in view. Nothing is recorded or sent - if it goes off or is covered, that&apos;s noted on your entry.</li>
           </ul>
+          <CameraCheck cam={cam} />
           <label className="ch-agree">
             <input type="checkbox" checked={agree} onChange={(x) => setAgree(x.target.checked)} />
             <span>{view.me.guardian ? "My parent or guardian knows I'm taking part and agrees to the " : "I've read the "}<a href="/championship/rules" target="_blank" rel="noopener">rules</a>{view.me.guardian ? "." : " and will take part fairly."}</span>
           </label>
-          <button className="fp-btn fp-btn-pri" disabled={!agree || busy} onClick={() => void start()}>{busy ? "Starting…" : "Start - the timer begins now"}</button>
+          <button className="fp-btn fp-btn-pri" disabled={!agree || !camOn || busy} onClick={() => void start()}>{busy ? "Starting…" : "Start - the timer begins now"}</button>
+          {!camOn && <small className="fp-muted">Turn on your camera to start.</small>}
           {err && <p className="ch-err">{err}</p>}
         </div>
       )}
@@ -398,17 +406,18 @@ function AnswersReview({ review }: { review: NonNullable<NonNullable<StudentView
 
 // ------------------------------------------------------------------ the timed paper
 
-interface Draft { answers: Record<string, number>; secs: Record<string, number>; away: number }
+/** `cam` = times the camera went off or was covered before a reload, so reopening the page doesn't reset it. */
+interface Draft { answers: Record<string, number>; secs: Record<string, number>; away: number; cam: number }
 
 function readDraft(key: string): Draft {
   try {
     const d = JSON.parse(localStorage.getItem(key) ?? "null") as Draft | null;
-    if (d && typeof d === "object") return { answers: d.answers ?? {}, secs: d.secs ?? {}, away: Number(d.away) || 0 };
+    if (d && typeof d === "object") return { answers: d.answers ?? {}, secs: d.secs ?? {}, away: Number(d.away) || 0, cam: Number(d.cam) || 0 };
   } catch { /* storage blocked or bad JSON */ }
-  return { answers: {}, secs: {}, away: 0 };
+  return { answers: {}, secs: {}, away: 0, cam: 0 };
 }
 
-function ChampRunner({ run, onDone }: { run: Run; onDone: (r: SubmitResult | null) => void }) {
+function ChampRunner({ run, cam, onDone }: { run: Run; cam: Camera; onDone: (r: SubmitResult | null) => void }) {
   const draftKey = scopedKey(`onegrasp.champ.${run.id}.v1`);
   const initial = useMemo(() => readDraft(draftKey), [draftKey]);
   // QuestionView takes a full question; with reveal off it never reads answer or solution.
@@ -424,6 +433,9 @@ function ChampRunner({ run, onDone }: { run: Run; onDone: (r: SubmitResult | nul
   ansRef.current = ans;
   const spent = useRef<Record<string, number>>({ ...initial.secs });
   const away = useRef(initial.away);
+  // Camera off/covered: what this page counted before a reload + what it counts now (the hook's ref is stable).
+  const camBase = initial.cam;
+  const camNow = cam.offCount;
   const since = useRef(Date.now());
   const sent = useRef(false);
   const curRef = useRef(cur);
@@ -436,8 +448,8 @@ function ChampRunner({ run, onDone }: { run: Run; onDone: (r: SubmitResult | nul
     since.current = Date.now();
   }, [qs]);
   const save = useCallback(() => {
-    try { localStorage.setItem(draftKey, JSON.stringify({ answers: ansRef.current, secs: spent.current, away: away.current })); } catch { /* storage blocked */ }
-  }, [draftKey]);
+    try { localStorage.setItem(draftKey, JSON.stringify({ answers: ansRef.current, secs: spent.current, away: away.current, cam: camBase + camNow.current })); } catch { /* storage blocked */ }
+  }, [draftKey, camBase, camNow]);
   const go = (n: number) => { charge(); setCur(Math.max(0, Math.min(qs.length - 1, n))); setConfirm(false); };
 
   const submit = useCallback(async () => {
@@ -448,7 +460,7 @@ function ChampRunner({ run, onDone }: { run: Run; onDone: (r: SubmitResult | nul
     try {
       const res = await apiFetch<SubmitResult>("/api/championship", {
         method: "POST",
-        body: JSON.stringify({ action: "submit", id: run.id, answers: qs.map((q) => ansRef.current[q.id] ?? null), secs: qs.map((q) => Math.round(spent.current[q.id] ?? 0)), away: away.current }),
+        body: JSON.stringify({ action: "submit", id: run.id, answers: qs.map((q) => ansRef.current[q.id] ?? null), secs: qs.map((q) => Math.round(spent.current[q.id] ?? 0)), away: away.current, camOff: camBase + camNow.current }),
       });
       try { localStorage.removeItem(draftKey); } catch { /* storage blocked */ }
       onDone(res);
@@ -459,7 +471,9 @@ function ChampRunner({ run, onDone }: { run: Run; onDone: (r: SubmitResult | nul
       setSending(false);
       setError(`${msg} Your answers are saved on this device - press Send again.`);
     }
-  }, [charge, save, qs, run.id, draftKey, onDone]);
+  }, [charge, save, qs, run.id, draftKey, onDone, camBase, camNow]);
+  // Keep the count in the draft as it changes (a reload mid-test keeps it).
+  useEffect(() => { save(); }, [cam.state, save]);
 
   useEffect(() => { save(); }, [ans, save]);
   useEffect(() => {
@@ -474,7 +488,7 @@ function ChampRunner({ run, onDone }: { run: Run; onDone: (r: SubmitResult | nul
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if ((ev.target as HTMLElement)?.closest?.("input, textarea, select") || sending) return;
+      if ((ev.target as HTMLElement)?.closest?.("input, textarea, select") || sending || cam.state !== "on") return;
       const n = "1234".indexOf(ev.key);
       const q = qs[curRef.current];
       if (n >= 0 && q && n < q.options.length) setAns((a) => ({ ...a, [q.id]: n }));
@@ -496,6 +510,7 @@ function ChampRunner({ run, onDone }: { run: Run; onDone: (r: SubmitResult | nul
   if (!q) return <p className="ch-err">This paper couldn&apos;t load - please refresh the page.</p>;
   return (
     <div className="ap-mock">
+      <CamSupervision cam={cam} />
       <div className="ap-mock-bar">
         <b>{run.title}</b>
         <span className={`ap-clock${left <= 60_000 ? " is-low" : ""}`} role="timer" aria-label={`Time left ${clock(Math.max(0, left))}`}><Icon name="clock" size={15} stroke={2} /> {clock(Math.max(0, left))}</span>

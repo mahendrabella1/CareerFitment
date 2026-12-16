@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
  *   GET  ?group=t1..t4          this week's championship, my entry, a group's leaderboard, past weeks
  *   GET  ?summary=1             just this week's championship and my result (the dashboard strip)
  *   POST {action:"start", id, consent, device}        starts my one attempt (or resumes it) - returns the paper without answers
- *   POST {action:"submit", id, answers, secs, away}   scores it on the server, by the server's clock
+ *   POST {action:"submit", id, answers, secs, away, camOff}   scores it on the server, by the server's clock
+ *        (camOff = times the camera went off or was covered - counted in the browser; no picture is ever sent)
  */
 export async function GET(req: Request) {
   try {
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
     if (body.action === "submit") {
       const limited = await rateLimited(req, "champ-submit", 10, 600, who.uid);
       if (limited) return limited;
-      const out = await submitEntry(await getFirestore(), who.uid, { id, answers: body.answers, secs: body.secs, away: body.away });
+      const out = await submitEntry(await getFirestore(), who.uid, { id, answers: body.answers, secs: body.secs, away: body.away, camOff: body.camOff });
       return NextResponse.json(out, { headers: { "Cache-Control": "no-store" } });
     }
     throw new ApiError(400, "Unknown action.");

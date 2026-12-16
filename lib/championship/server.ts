@@ -58,6 +58,8 @@ export interface Entry {
   picks?: (number | null)[];
   secs?: number[];
   away?: number;
+  /** Times the camera went off or was covered during the test (the browser's own count - no picture is ever sent). */
+  camOff?: number;
   correct?: number;
   answered?: number;
   timeMs?: number;
@@ -350,7 +352,7 @@ async function addToBoard(db: Firestore, champId: string, g: GroupId, row: Board
   cache.delete(`board:${champId}:${g}`);
 }
 
-export async function submitEntry(db: Firestore, uid: string, input: { id: string; answers: unknown; secs: unknown; away: unknown }) {
+export async function submitEntry(db: Firestore, uid: string, input: { id: string; answers: unknown; secs: unknown; away: unknown; camOff?: unknown }) {
   const entryRef = db.collection(COL.entries).doc(entryId(input.id, uid));
   const champRef = db.collection(COL.champs).doc(input.id);
   const done = await db.runTransaction(async (tx) => {
@@ -365,9 +367,10 @@ export async function submitEntry(db: Firestore, uid: string, input: { id: strin
     const g = grade(qs, input.answers);
     const timeMs = Math.max(1000, Math.min(now, e.deadline) - e.startedAt);
     const away = Math.max(0, Math.min(999, Math.round(Number(input.away) || 0)));
-    const flags = entryFlags({ count: qs.length, answered: g.answered, correct: g.correct, timeMs, away, late, accountCreatedAt: e.accountCreatedAt ?? null, opensAt: c.opensAt });
+    const camOff = Math.max(0, Math.min(999, Math.round(Number(input.camOff) || 0)));
+    const flags = entryFlags({ count: qs.length, answered: g.answered, correct: g.correct, timeMs, away, camOff, late, accountCreatedAt: e.accountCreatedAt ?? null, opensAt: c.opensAt });
     const status: EntryStatus = late ? "late" : "submitted";
-    tx.update(entryRef, { status, picks: g.picks, secs: cleanSecs(input.secs, qs.length), away, correct: g.correct, answered: g.answered, timeMs, submittedAt: now, flags });
+    tx.update(entryRef, { status, picks: g.picks, secs: cleanSecs(input.secs, qs.length), away, camOff, correct: g.correct, answered: g.answered, timeMs, submittedAt: now, flags });
     return { status, correct: g.correct, answered: g.answered, count: qs.length, timeMs, submittedAt: now, group: e.group, row: { uid, name: e.display, cls: e.cls, correct: g.correct, timeMs, at: now } as BoardRow };
   });
   if (done.status === "submitted") {
@@ -384,7 +387,7 @@ export async function submitEntry(db: Firestore, uid: string, input: { id: strin
 
 // ------------------------------------------------------------------ admin
 
-const ADMIN_FIELDS = ["champ", "uid", "group", "status", "name", "display", "cls", "contact", "consent", "startedAt", "deadline", "device", "ipHash", "accountCreatedAt", "away", "correct", "answered", "timeMs", "submittedAt", "flags", "review"] as const;
+const ADMIN_FIELDS = ["champ", "uid", "group", "status", "name", "display", "cls", "contact", "consent", "startedAt", "deadline", "device", "ipHash", "accountCreatedAt", "away", "camOff", "correct", "answered", "timeMs", "submittedAt", "flags", "review"] as const;
 
 export interface AdminEntry extends Omit<Entry, "questions" | "picks" | "secs" | "device" | "ipHash"> { count: number; allFlags: Flag[] }
 
