@@ -51,6 +51,17 @@ test("every paper can be saved on the entry in Firestore and reads back the same
   assert.deepEqual(P.fromStored(P.toStored([di]))[0].table.rows, di.table.rows);
 });
 
+test("overlapping(): two scheduled weeks open at once are caught; drafts, cancelled, itself and back-to-back weeks aren't", () => {
+  const H = 3_600_000, D = 24 * H;
+  const w51 = { id: "2026-W51", status: "scheduled", opensAt: 0, closesAt: 11 * D }; // stretched into the next week
+  const w52 = { id: "2026-W52", status: "scheduled", opensAt: 5 * D, closesAt: 11 * D };
+  const w53 = { id: "2026-W53", status: "scheduled", opensAt: 11 * D, closesAt: 18 * D }; // opens as W51 closes
+  assert.deepEqual(R.overlapping(w51, [w51, w52, w53]).map((c) => c.id), ["2026-W52"], "W51 clashes with W52 only - not itself, not the week after");
+  assert.deepEqual(R.overlapping(w52, [w51, { ...w53 }]).map((c) => c.id), ["2026-W51"]);
+  assert.deepEqual(R.overlapping(w51, [{ ...w52, status: "draft" }, { ...w52, id: "x", status: "cancelled" }]), [], "drafts and cancelled weeks don't count");
+  assert.deepEqual(R.overlapping({ opensAt: NaN, closesAt: 5 * D }, [w52]), [], "no times yet - nothing to compare");
+});
+
 test("papers are deterministic per student, the same blueprint for the group, different questions for different students", () => {
   const a1 = P.buildPaper("2026-W50", "maths-sprint", "t2", 20, UIDS[0]);
   const a2 = P.buildPaper("2026-W50", "maths-sprint", "t2", 20, UIDS[0]);

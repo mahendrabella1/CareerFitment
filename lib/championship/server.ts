@@ -20,7 +20,7 @@ import { categoryLabel } from "@/lib/auth/formOptions";
 import { buildPaper, cleanSecs, fromStored, grade, publicPaper, toStored, type PublicQuestion, type StoredQuestion } from "./paper";
 import {
   DEFAULT_SETTINGS, GRACE_MS, MIN_START_MS, TOP_KEEP, betterThan, cleanSettings, crossFlags, deadlineFor, displayName, entryFlags,
-  groupFor, insertRow, isGroup, isTheme, needsGuardian, nextTheme, phaseOf, pickWinners, planWindows, settingsProblem, standings, themeById,
+  groupFor, insertRow, isGroup, isTheme, istText, needsGuardian, nextTheme, overlapping, phaseOf, pickWinners, planWindows, settingsProblem, standings, themeById,
   weekIdOf,
   type BoardRow, type ChampSettings, type Championship, type EntryStatus, type Flag, type GroupId, type RankedEntry, type Status, type Winner,
 } from "./rules";
@@ -476,6 +476,13 @@ export async function saveChamp(db: Firestore, adminUid: string, input: Record<s
   if (problem) throw new ApiError(400, problem);
   const now = Date.now();
   const id = str(input.id);
+  if (s.status === "scheduled") {
+    const near = (await db.collection(COL.champs).where("opensAt", "<", s.closesAt).orderBy("opensAt", "desc").limit(30).get()).docs.map(champOf);
+    const clash = overlapping({ id: id || weekIdOf(s.opensAt), opensAt: s.opensAt, closesAt: s.closesAt }, near)[0];
+    if (clash) {
+      throw new ApiError(409, `It overlaps "${clash.title}" (${clash.id}, open ${istText(clash.opensAt)} to ${istText(clash.closesAt)}). Students see one championship at a time - close this one before ${istText(clash.opensAt)}, or cancel that week first.`);
+    }
+  }
   if (!id) {
     const newId = weekIdOf(s.opensAt);
     const ref = db.collection(COL.champs).doc(newId);
@@ -520,8 +527,11 @@ export async function planWeeks(db: Firestore, adminUid: string, opts: { weeks: 
   const known = all.filter((c) => c.status !== "cancelled");
   const batch = db.batch();
   const created: string[] = [];
+  const skipped: string[] = [];
   for (const w of planWindows(now, Math.max(1, Math.min(52, opts.weeks)))) {
     if (taken.has(w.id)) continue;
+    // A week someone stretched into this one (e.g. open until next Sunday) - don't plan on top of it.
+    if (known.some((o) => o.opensAt < w.closesAt && w.opensAt < o.closesAt)) { skipped.push(w.id); continue; }
     // The themes of the weeks before this one, newest first - including weeks planned in this same run.
     const before = known.filter((c) => c.opensAt < w.opensAt).sort((a, b) => b.opensAt - a.opensAt).map((c) => c.theme);
     const theme = themeById(nextTheme(before))!;
@@ -537,7 +547,21 @@ export async function planWeeks(db: Firestore, adminUid: string, opts: { weeks: 
   }
   if (created.length) await batch.commit();
   clearChampCache();
-  return { created };
+  return { created, skipped };
+}
+
+/**
+ * The paper a sample student would get (with answers), for the admin to look
+ * at before scheduling. Same week + group = the same topics and difficulty as
+ * the real students; each `sample` is another student's own numbers and words.
+ */
+export function previewPaper(input: { week: string; theme: unknown; group: unknown; count: unknown; sample: unknown }) {
+  if (!isTheme(input.theme)) throw new ApiError(400, "Choose a theme.");
+  if (!isGroup(input.group)) throw new ApiError(400, "Choose a class group.");
+  const count = Math.round(Number(input.count));
+  if (!Number.isInteger(count) || count < 5 || count > 40) throw new ApiError(400, "Use 5 to 40 questions.");
+  const sample = Math.max(1, Math.min(99, Math.round(Number(input.sample)) || 1));
+  return { questions: buildPaper(input.week, input.theme, input.group, count, `samplestudent${sample}`) };
 }
 
 export async function deleteChamp(db: Firestore, id: string) {

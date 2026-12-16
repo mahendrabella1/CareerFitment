@@ -237,7 +237,19 @@ export function phaseOf(c: Pick<Championship, "status" | "opensAt" | "closesAt" 
   if (now < c.closesAt) return "live";
   return c.results ? "results" : "closed";
 }
-export const PHASE_LABEL: Record<Phase, string> = { draft: "Draft", cancelled: "Cancelled", upcoming: "Scheduled", live: "Live", closed: "Closed - results pending", results: "Results published" };
+export const PHASE_LABEL: Record<Phase, string> = { draft: "Draft - hidden", cancelled: "Cancelled", upcoming: "Scheduled", live: "Live", closed: "Closed - results pending", results: "Results published" };
+
+/**
+ * The scheduled championships whose window overlaps this one. Students only
+ * ever see one championship at a time (currentOf: the one closing soonest), so
+ * two open at once would hide one of them - the admin is stopped (server) and
+ * warned (admin screen). Drafts and cancelled weeks don't count.
+ */
+export function overlapping<T extends Pick<Championship, "id" | "status" | "opensAt" | "closesAt">>(c: { id?: string; opensAt?: number; closesAt?: number }, others: T[]): T[] {
+  const a = c.opensAt, b = c.closesAt;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return [];
+  return others.filter((o) => o.id !== c.id && o.status === "scheduled" && o.opensAt < b! && a! < o.closesAt);
+}
 
 export const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError, fail, requireAdmin } from "@/lib/institution/server";
 import { isWeekId } from "@/lib/championship/rules";
 import {
-  REVIEW_ACTIONS, adminDetail, adminEntry, adminList, deleteChamp, planWeeks, publishResults, rebuildBoards, reviewEntry, saveChamp,
+  REVIEW_ACTIONS, adminDetail, adminEntry, adminList, deleteChamp, planWeeks, previewPaper, publishResults, rebuildBoards, reviewEntry, saveChamp,
   saveSettings, unpublishResults, type ReviewAction,
 } from "@/lib/championship/server";
 
@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
  *   GET                  every championship, newest first, with entry counts for the recent ones
  *   GET ?id=             one championship with every entry (flags, contact, review)
  *   GET ?id=&uid=        one entry in full: the paper with answers, the picks, seconds per question
+ *   GET ?preview=1&week=&theme=&group=&count=&sample=   a sample student's paper with answers (nothing is saved)
  *   POST {action, ...}   save | plan {weeks 1-52, prize, winners, schedule} | settings {showPrize, showStrip, prize, winners, applyToUpcoming}
  *                        | publish | unpublish | rebuild | delete | review
  */
@@ -20,6 +21,11 @@ export async function GET(req: Request) {
   try {
     const { db } = await requireAdmin(req);
     const q = new URL(req.url).searchParams;
+    if (q.get("preview") === "1") {
+      const week = q.get("week") ?? "";
+      if (!isWeekId(week)) throw new ApiError(400, "Set the opening time first.");
+      return NextResponse.json(previewPaper({ week, theme: q.get("theme"), group: q.get("group"), count: q.get("count"), sample: q.get("sample") }));
+    }
     const id = q.get("id");
     const uid = q.get("uid");
     if (id && !isWeekId(id)) throw new ApiError(400, "Unknown championship.");
