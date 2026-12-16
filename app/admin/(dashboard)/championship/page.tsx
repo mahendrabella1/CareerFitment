@@ -264,7 +264,7 @@ function PrizeSettings({ value, onSaved }: { value: ChampSettings; onSaved: () =
         </div>
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <button style={sw(value.showStrip)} disabled={busy} onClick={() => toggle("showStrip")} aria-pressed={value.showStrip}>{value.showStrip ? "On" : "Off"}</button>
-          <span style={{ fontSize: 14 }}><b>Show the championship banner on students&apos; dashboards</b><br /><small style={{ color: C.mute }}>{value.showStrip ? "The strip under \"Your report is ready\" invites students to take part and shows their result." : "Off: the dashboard banner is hidden. The championship is still in the dashboard menu and search."}</small></span>
+          <span style={{ fontSize: 14 }}><b>Show the championship banner on students&apos; dashboards</b><br /><small style={{ color: C.mute }}>{value.showStrip ? "A banner at the top of every student's dashboard: \"LIVE NOW\" with the prize and a countdown while a week is open, then their score and rank, the next week, and the results." : "Off: the dashboard banner is hidden. The championship is still in the dashboard menu and search."}</small></span>
         </div>
       </div>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap", borderTop: `1px solid ${C.line}`, paddingTop: 12 }}>

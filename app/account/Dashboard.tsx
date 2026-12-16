@@ -618,6 +618,8 @@ export default function Dashboard({ a: savedSummary, profile, email, onSignOut, 
 
             {/* ===== REPORT + TOOLKIT - first thing on the page ===== */}
             <section id="toolkit" className="db-sec db-first">
+              {/* Weekly Championship banner: loud while a contest is live (renders nothing when there isn't one for this student). */}
+              <ChampionshipStrip />
               <div className="db-report">
                 <div style={{ minWidth: 0 }}>
                   <span className="db-kicker">Your career report{dateStr ? ` · ${dateStr}` : ""}</span>
@@ -630,7 +632,6 @@ export default function Dashboard({ a: savedSummary, profile, email, onSignOut, 
                 </div>
               </div>
               <YearPlanStrip />
-              <ChampionshipStrip />
 
               <div className="db-sec-h" style={{ marginTop: 28 }}>
                 <div><h2>Your toolkit</h2><p>Everything OneGrasp gives you - pick up where you left off.</p></div>
