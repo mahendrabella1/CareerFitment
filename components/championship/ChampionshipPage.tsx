@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/app/Icons";
 import { apiFetch } from "@/lib/institution/client";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { scopedKey } from "@/lib/progress/userStorage";
 import { SECTION_LABEL, type Question, type Section } from "@/lib/aptitude/core";
 import { CoursePlayerShell } from "@/components/course/CoursePlayerShell";
@@ -76,6 +77,10 @@ export function ChampionshipPage() {
   const [, setTick] = useState(0);
   const skew = useRef(0);
   const loadedAt = useRef(0);
+  // Firebase restores the sign-in a moment after the page opens (always, in a
+  // new tab from the dashboard) - ask the server only once it has.
+  const { user, loading: authLoading } = useAuth();
+  const uid = user?.uid ?? null;
 
   const load = useCallback(async (g?: GroupId | null) => {
     try {
@@ -88,14 +93,14 @@ export function ChampionshipPage() {
       setErr(e instanceof Error ? e.message : "Couldn't load the championship.");
     }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (uid) void load(); }, [load, uid]);
   useEffect(() => { const t = window.setInterval(() => setTick((n) => n + 1), 1000); return () => window.clearInterval(t); }, []);
   // The leaderboard moves as people finish: refresh when this tab is shown again (at most every 30 s).
   useEffect(() => {
-    const onShow = () => { if (document.visibilityState === "visible" && !run && Date.now() - loadedAt.current > 30_000) void load(tab); };
+    const onShow = () => { if (uid && document.visibilityState === "visible" && !run && Date.now() - loadedAt.current > 30_000) void load(tab); };
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
-  }, [load, run, tab]);
+  }, [load, run, tab, uid]);
 
   if (run) {
     return (
@@ -104,6 +109,7 @@ export function ChampionshipPage() {
       </Shell>
     );
   }
+  if (!authLoading && !uid) return <Shell><p className="ch-err">Please sign in to take part. <Link className="fp-link" href="/signin">Sign in</Link></p></Shell>;
   if (!view) return <Shell>{err ? <p className="ch-err">{err} <button className="fp-link" onClick={() => void load()}>Try again</button></p> : <p className="fp-muted">Loading the championship…</p>}</Shell>;
 
   const now = Date.now() + skew.current;

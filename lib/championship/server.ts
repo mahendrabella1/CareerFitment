@@ -17,7 +17,7 @@ import type { DocumentSnapshot, Firestore } from "firebase-admin/firestore";
 import type { Question } from "@/lib/aptitude/core";
 import { ApiError } from "@/lib/institution/server";
 import { categoryLabel } from "@/lib/auth/formOptions";
-import { buildPaper, cleanSecs, grade, publicPaper, type PublicQuestion } from "./paper";
+import { buildPaper, cleanSecs, fromStored, grade, publicPaper, toStored, type PublicQuestion, type StoredQuestion } from "./paper";
 import {
   DEFAULT_SETTINGS, GRACE_MS, MIN_START_MS, TOP_KEEP, betterThan, cleanSettings, crossFlags, deadlineFor, displayName, entryFlags,
   groupFor, insertRow, isGroup, isTheme, needsGuardian, nextTheme, phaseOf, pickWinners, planWindows, settingsProblem, standings, themeById,
@@ -50,7 +50,8 @@ export interface Entry {
   consent: boolean;
   startedAt: number;
   deadline: number;
-  questions: Question[];
+  /** Saved in Firestore's form (toStored) - read it with paperOf(). */
+  questions: StoredQuestion[];
   device: string;
   ipHash: string;
   accountCreatedAt: number | null;
@@ -68,6 +69,9 @@ export interface Entry {
 interface Board { champ: string; group: GroupId; top: BoardRow[]; n: number; hist: Record<string, number>; updatedAt: number }
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+
+/** An entry's paper, back from its saved form. */
+const paperOf = (e: Pick<Entry, "questions">): Question[] => fromStored(e.questions);
 
 /** Firestore Timestamp, millis, or an ISO string -> millis. */
 function toMs(v: unknown): number | null {
@@ -210,9 +214,10 @@ export interface EntryView {
 }
 
 function entryView(e: Entry, c: Championship, board: Board | null, now: number): EntryView {
-  const base = { startedAt: e.startedAt, deadline: e.deadline, count: e.questions.length };
+  const qs = paperOf(e);
+  const base = { startedAt: e.startedAt, deadline: e.deadline, count: qs.length };
   if (e.status === "started") {
-    return now <= e.deadline + GRACE_MS ? { ...base, status: "started", questions: publicPaper(e.questions) } : { ...base, status: "expired" };
+    return now <= e.deadline + GRACE_MS ? { ...base, status: "started", questions: publicPaper(qs) } : { ...base, status: "expired" };
   }
   const at = board ? board.top.findIndex((r) => r.uid === e.uid) : -1;
   const v: EntryView = {
@@ -220,7 +225,7 @@ function entryView(e: Entry, c: Championship, board: Board | null, now: number):
     rank: e.status === "submitted" && at >= 0 ? at + 1 : null,
     betterThan: e.status === "submitted" && board ? betterThan(board.hist, e.correct ?? 0) : null,
   };
-  if (now >= c.closesAt) v.review = { questions: e.questions, picks: e.picks ?? [], secs: e.secs ?? [] };
+  if (now >= c.closesAt) v.review = { questions: qs, picks: e.picks ?? [], secs: e.secs ?? [] };
   return v;
 }
 
@@ -304,7 +309,7 @@ export async function startEntry(db: Firestore, who: { uid: string; email: strin
     const now = Date.now();
     if (es.exists) {
       const e = es.data() as Entry;
-      if (e.status === "started" && now <= e.deadline + GRACE_MS) return { resumed: true, startedAt: e.startedAt, deadline: e.deadline, now, questions: publicPaper(e.questions) };
+      if (e.status === "started" && now <= e.deadline + GRACE_MS) return { resumed: true, startedAt: e.startedAt, deadline: e.deadline, now, questions: publicPaper(paperOf(e)) };
       throw new ApiError(409, "You've already taken this week's championship - it's one attempt each.");
     }
     const phase = phaseOf(c, now);
@@ -325,7 +330,7 @@ export async function startEntry(db: Firestore, who: { uid: string; email: strin
     const entry: Entry = {
       champ: c.id, uid: who.uid, group, status: "started", name: name.slice(0, 80), display: displayName(name), cls: clsLabel(category),
       contact: { email: str(p.email) || who.email, phone: str(p.phone), institution: str(p.institution), city: str(p.city), category, age: str(p.age) },
-      consent: true, startedAt: now, deadline, questions,
+      consent: true, startedAt: now, deadline, questions: toStored(questions),
       device: /^[a-z0-9]{8,40}$/i.test(input.device) ? input.device : "", ipHash: hashIp(ip), accountCreatedAt: toMs(p.createdAt),
     };
     tx.create(entryRef, entry);
@@ -356,13 +361,14 @@ export async function submitEntry(db: Firestore, uid: string, input: { id: strin
     const c = champOf(cs);
     const now = Date.now();
     const late = now > e.deadline + GRACE_MS;
-    const g = grade(e.questions, input.answers);
+    const qs = paperOf(e);
+    const g = grade(qs, input.answers);
     const timeMs = Math.max(1000, Math.min(now, e.deadline) - e.startedAt);
     const away = Math.max(0, Math.min(999, Math.round(Number(input.away) || 0)));
-    const flags = entryFlags({ count: e.questions.length, answered: g.answered, correct: g.correct, timeMs, away, late, accountCreatedAt: e.accountCreatedAt, opensAt: c.opensAt });
+    const flags = entryFlags({ count: qs.length, answered: g.answered, correct: g.correct, timeMs, away, late, accountCreatedAt: e.accountCreatedAt ?? null, opensAt: c.opensAt });
     const status: EntryStatus = late ? "late" : "submitted";
-    tx.update(entryRef, { status, picks: g.picks, secs: cleanSecs(input.secs, e.questions.length), away, correct: g.correct, answered: g.answered, timeMs, submittedAt: now, flags });
-    return { status, correct: g.correct, answered: g.answered, count: e.questions.length, timeMs, submittedAt: now, group: e.group, row: { uid, name: e.display, cls: e.cls, correct: g.correct, timeMs, at: now } as BoardRow };
+    tx.update(entryRef, { status, picks: g.picks, secs: cleanSecs(input.secs, qs.length), away, correct: g.correct, answered: g.answered, timeMs, submittedAt: now, flags });
+    return { status, correct: g.correct, answered: g.answered, count: qs.length, timeMs, submittedAt: now, group: e.group, row: { uid, name: e.display, cls: e.cls, correct: g.correct, timeMs, at: now } as BoardRow };
   });
   if (done.status === "submitted") {
     // Best-effort: if the board update fails, the entry is safe and "Rebuild leaderboards" (admin) puts it back.
@@ -449,8 +455,8 @@ export async function adminDetail(db: Firestore, champId: string) {
 export async function adminEntry(db: Firestore, champId: string, uid: string) {
   const s = await db.collection(COL.entries).doc(entryId(champId, uid)).get();
   if (!s.exists) throw new ApiError(404, "No such entry.");
-  const e = s.data() as Entry;
-  return { entry: { ...e, device: undefined, ipHash: undefined } };
+  const { device: _d, ipHash: _i, ...e } = s.data() as Entry;
+  return { entry: { ...e, questions: paperOf(e) } };
 }
 
 /** The settings from the admin form, cleaned. */

@@ -28,6 +28,29 @@ test("every theme fills a full paper for every group, for many students - no rep
   }
 });
 
+/** What Firestore refuses: undefined anywhere, an array directly inside an array. */
+function firestoreProblems(v, path = "doc", out = []) {
+  if (v === undefined) out.push(`${path} is undefined`);
+  else if (Array.isArray(v)) v.forEach((x, i) => { if (Array.isArray(x)) out.push(`${path}[${i}] is an array inside an array`); firestoreProblems(x, `${path}[${i}]`, out); });
+  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) firestoreProblems(x, `${path}.${k}`, out);
+  return out;
+}
+
+test("every paper can be saved on the entry in Firestore and reads back the same (Start failed: passage undefined, table rows nested)", () => {
+  for (const th of THEMES) {
+    for (const g of GROUP_IDS) {
+      const qs = P.buildPaper("2026-W51", th.id, g, th.count, UIDS[0]);
+      const stored = P.toStored(qs);
+      assert.deepEqual(firestoreProblems(stored, `${th.id}/${g}`), [], `${th.id}/${g} saves`);
+      assert.deepEqual(P.fromStored(stored), JSON.parse(JSON.stringify(qs)), `${th.id}/${g} reads back the same paper`);
+    }
+  }
+  // A data-table question survives the trip with its rows intact.
+  const di = P.buildPaper("2026-W51", "data-detective", "t4", 20, UIDS[1]).find((q) => q.table);
+  assert.ok(di, "data-detective has a table question");
+  assert.deepEqual(P.fromStored(P.toStored([di]))[0].table.rows, di.table.rows);
+});
+
 test("papers are deterministic per student, the same blueprint for the group, different questions for different students", () => {
   const a1 = P.buildPaper("2026-W50", "maths-sprint", "t2", 20, UIDS[0]);
   const a2 = P.buildPaper("2026-W50", "maths-sprint", "t2", 20, UIDS[0]);

@@ -65,6 +65,34 @@ export function buildPaper(champId: string, themeId: ThemeId, g: GroupId, count:
   return out;
 }
 
+/**
+ * A question as saved on the entry in Firestore, which refuses two things the
+ * Aptitude Lab's questions have: fields set to `undefined` (`passage` on most
+ * questions) and an array inside an array (a data table's rows). So: only the
+ * fields that have a value, and each table row wrapped as `{ c: [...] }`.
+ */
+export interface StoredQuestion extends Omit<Question, "table"> { table?: { caption: string; head: string[]; rows: { c: (string | number)[] }[] } }
+
+export function toStored(qs: Question[]): StoredQuestion[] {
+  return qs.map((q) => {
+    const s: StoredQuestion = { id: q.id, topic: q.topic, section: q.section, level: q.level, stem: q.stem, options: [...q.options], answer: q.answer, solution: [...(q.solution ?? [])] };
+    if (q.passage) s.passage = q.passage;
+    if (q.table) s.table = { caption: q.table.caption ?? "", head: [...(q.table.head ?? [])], rows: q.table.rows.map((r) => ({ c: [...r] })) };
+    return s;
+  });
+}
+
+/** Back from the saved form (also reads a row saved as a plain array). */
+export function fromStored(qs: unknown): Question[] {
+  if (!Array.isArray(qs)) return [];
+  return (qs as StoredQuestion[]).map((s) => {
+    const { table, ...rest } = s;
+    const q: Question = { ...rest };
+    if (table) q.table = { caption: table.caption, head: table.head, rows: (table.rows as unknown[]).map((r) => (Array.isArray(r) ? r : (r as { c: (string | number)[] }).c ?? [])) };
+    return q;
+  });
+}
+
 /** The paper without answers or worked solutions. */
 export function publicPaper(qs: Question[]): PublicQuestion[] {
   return qs.map((q) => {
