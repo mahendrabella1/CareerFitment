@@ -26,6 +26,7 @@ import Link from "next/link";
 import { useAuth, type AssessmentSummary, type CustomDimension, type UserProfile } from "@/lib/auth/AuthProvider";
 import { readGoals, recordVisit, saveGoals } from "@/lib/progress/progressStore";
 import { YearPlanStrip } from "@/components/yearPlan/YearPlanStrip";
+import { ChampionshipStrip } from "@/components/championship/ChampionshipStrip";
 import { dayKey } from "@/lib/progress/activity";
 import { tasksDone, type FeatureTaskSpec } from "@/lib/progress/featureTasks";
 import { FEATURES, featureArt } from "@/lib/features/catalog";
@@ -106,6 +107,7 @@ const NAV: { id: string; label: string; icon: string; group: string; art?: strin
   { id: "ai", label: "AI & Certifications", icon: "cpu", group: "Explore", art: "ai" },
   { id: "communication", label: "Communication Lab", icon: "audio", group: "Explore", art: "communication" },
   { id: "aptitude", label: "Aptitude Lab", icon: "aptitude", group: "Explore", art: "aptitude" },
+  { id: "championship", label: "Weekly Championship", icon: "trophy", group: "Explore" },
   { id: "spotlight", label: "Spotlight", icon: "sparkle", group: "Explore", art: "spotlight" },
   { id: "jobready", label: "Resume & Interview", icon: "doc", group: "Create", art: "jobready" },
   { id: "portfolio", label: "Build your website", icon: "user", group: "Create" },
@@ -166,6 +168,7 @@ const FEATURE_ROUTES: Record<string, string> = {
   "ai": "/account/ai",
   "communication": "/account/communication",
   "aptitude": "/account/aptitude",
+  "championship": "/account/championship",
   "spotlight": "/account/spotlight",
   "jobready": "/account/resume/plan",
 };
@@ -518,6 +521,8 @@ export default function Dashboard({ a: savedSummary, profile, email, onSignOut, 
     { label: FEATURES.aptitude.title, kind: "Feature", hint: "Maths, reasoning and English practice with worked solutions, mock tests, your Aptitude Score", href: FEATURES.aptitude.href, newTab: true },
     { label: "Today's 10 aptitude questions", kind: "Tool", hint: "Aptitude Lab - a new mixed set every day", href: "/account/aptitude/daily", newTab: true },
     { label: "Aptitude mock test", kind: "Tool", hint: "Aptitude Lab - timed, in the style of entrance and placement tests", href: "/account/aptitude/mock", newTab: true },
+    { label: "Weekly Championship", kind: "Feature", hint: "A new challenge every week - leaderboard for your class group and a cash prize", href: "/account/championship", newTab: true },
+    { label: "Championship leaderboard", kind: "Tool", hint: "Weekly Championship - this week's top students in your group", href: "/account/championship#leaderboard", newTab: true },
     { label: `${FEATURES.spotlight.title} - career boosters`, kind: "Feature", hint: "Conferences, research writing, ISBN, ISSN, Awardees Magazine", href: FEATURES.spotlight.href, newTab: true },
     { label: "Submit an abstract", kind: "Tool", hint: "Spotlight - present at a OneGrasp conference", href: "/account/spotlight/conferences", newTab: true },
     { label: "My job plan", kind: "Tool", hint: "Resume, matching jobs and interview practice - six steps to an offer", href: "/account/resume/plan", newTab: true },
@@ -625,6 +630,7 @@ export default function Dashboard({ a: savedSummary, profile, email, onSignOut, 
                 </div>
               </div>
               <YearPlanStrip />
+              <ChampionshipStrip />
 
               <div className="db-sec-h" style={{ marginTop: 28 }}>
                 <div><h2>Your toolkit</h2><p>Everything OneGrasp gives you - pick up where you left off.</p></div>

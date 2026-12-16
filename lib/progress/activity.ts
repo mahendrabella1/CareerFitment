@@ -26,6 +26,7 @@ export const ACTIVITY_AREAS: ActivityArea[] = [
   { key: "ai", label: "AI & certifications", paths: ["/account/ai"] },
   { key: "communication", label: "Communication Lab", paths: ["/account/communication"] },
   { key: "aptitude", label: "Aptitude Lab", paths: ["/account/aptitude"] },
+  { key: "championship", label: "Weekly Championship", paths: ["/account/championship"] },
   { key: "spotlight", label: "Spotlight", paths: ["/account/spotlight"] },
   { key: "jobready", label: "Resume & interview", paths: ["/account/resume", "/account/interview"] },
   { key: "jobs", label: "Jobs", paths: ["/account/jobs", "/jobs"] },

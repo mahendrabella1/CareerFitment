@@ -23,5 +23,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: u("/privacy"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: u("/terms"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: u("/privacy/request"), lastModified: now, changeFrequency: "yearly", priority: 0.2 },
+    { url: u("/championship/rules"), lastModified: now, changeFrequency: "monthly", priority: 0.3 },
   ];
 }

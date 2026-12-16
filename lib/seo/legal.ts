@@ -10,7 +10,7 @@
  */
 import type { Block } from "@/lib/blog";
 
-export const LEGAL_UPDATED = "2026-11-13";
+export const LEGAL_UPDATED = "2026-12-07";
 
 export const PRIVACY: Block[] = [
   { p: "OneGrasp (\"we\", \"us\") runs this website and app (careerfitment.onegrasp.com): career assessments and reports, a learning dashboard, tools for schools and colleges, and the Workplace Stress Check for working professionals. This policy explains what personal data we collect, why, who it is shared with, and the choices and rights you have. Many of our users are under 18, so we have written it to be read by students and their parents." },
@@ -30,6 +30,7 @@ export const PRIVACY: Block[] = [
     "**Payments** - if you pay, our payment provider (Razorpay) handles your card or UPI details. We keep the payment reference, amount and any coupon used - never card or bank details.",
     "**Messages and requests** - messages between you and your school or OneGrasp, and requests you send us (such as Spotlight, school partnership or privacy requests), with any file you attach.",
     "**Working professionals** - your Workplace Stress Check answers and results, and your experience band. For career-stage comparisons we keep one anonymous row (band and scores, no name or contact) per person.",
+    "**Weekly Championship** - if you take part: your answers, your time on each question, how often you left the test page, a random code saved in your browser to tell devices apart, and a scrambled (hashed) form of your network address. We use these only to score the contest and keep it fair. Your first name, the first letter of your last name, your class and your score appear on the leaderboard for other signed-in students. If you win, we use your contact details to check your entry and pay the prize (to a parent or guardian if you are under 18).",
     "**Technical data** - your IP address and browser details (used briefly to keep the service secure, for example to stop spam), and settings saved in your own browser (such as drafts and which page you were on).",
   ] },
   { h2: "Why we use it" },
@@ -94,6 +95,8 @@ export const TERMS: Block[] = [
     "Don't try to break, overload, scrape or misuse the service or other people's data.",
     "Use AI feedback to learn - not to hand in work that isn't your own.",
   ] },
+  { h2: "Weekly Championship" },
+  { p: "The Weekly Championship is free and skill-based. Taking part means you agree to its [rules](/championship/rules), including one account per person, working on your own, and the checks we make before a prize is paid." },
   { h2: "Content" },
   { p: "OneGrasp's questions, reports, lessons and other content belong to OneGrasp or its licensors. What you create - your writing, resume and projects - stays yours; you let us store and process it to provide the service. Links to other websites (courses, jobs, programmes) are for your convenience; we're not responsible for those sites." },
   { h2: "Changes and ending" },
@@ -102,4 +105,55 @@ export const TERMS: Block[] = [
   { p: "We work hard to keep OneGrasp accurate and available, but it is provided as it is. To the extent the law allows, OneGrasp isn't liable for decisions made on the basis of its guidance or for indirect losses. Nothing here limits rights you have under Indian law that can't be limited." },
   { h2: "Law and contact" },
   { p: "These terms are governed by the laws of India. Questions or complaints: **support@onegrasp.com**, **+91 89777 60442**." },
+];
+
+/** /championship/rules - the Weekly Championship's rules (lib/championship). Keep in step with what the code does. */
+export const CHAMPIONSHIP_RULES: Block[] = [
+  { p: "The OneGrasp Weekly Championship is a free, skill-based contest for OneGrasp students: a new challenge every week, a leaderboard for each class group, and a cash prize for the winners. These rules apply to every week's championship, together with our [Terms of Use](/terms) and [Privacy Policy](/privacy)." },
+  { h2: "Who can take part" },
+  { ul: [
+    "Students with a OneGrasp account registered in Class 6 to 12 or as an undergraduate. Working professionals can't enter.",
+    "It's free. There is no entry fee, and taking part never depends on buying anything.",
+    "One account per person. Entering with more than one account, or on someone else's behalf, can disqualify every entry involved.",
+    "If you are under 18, you need your parent's or guardian's permission, and you confirm it before you start.",
+    "OneGrasp staff and their families can take part for practice but can't win prizes.",
+  ] },
+  { h2: "How each week works" },
+  { ul: [
+    "Each championship has a theme (for example Maths Sprint, Logic Lock or Word Power), a number of questions and a time limit, all shown on the championship page before you start.",
+    "It opens and closes at the times shown, in Indian Standard Time.",
+    "Students compete in up to four groups, each with its own leaderboard and prize: Class 6–8, Class 9–10, Class 11–12 and undergraduates. The page shows which groups are open that week.",
+    "Everyone in a group gets questions on the same topics at the same levels, but each student's numbers and items are their own.",
+    "You get one attempt. The timer starts when you press Start and runs on our server - closing the page, losing your connection or changing devices doesn't stop it. If the page is open, your answers are sent by themselves when the time runs out. Answers that reach us more than 90 seconds after your time ends are kept but not ranked.",
+    "If you start close to the closing time, your time ends when the championship closes.",
+  ] },
+  { h2: "Scoring and ranking" },
+  { ul: [
+    "One mark for each right answer. No marks are taken away for wrong or skipped answers.",
+    "More right answers ranks higher. If two students have the same score, the one who took less time ranks higher; if that is also the same, the one who finished first.",
+    "The leaderboard shows your first name, the first letter of your last name, your class and your score. Only signed-in OneGrasp students can see it.",
+    "After a championship closes, you can see every question you had with its answer and worked solution.",
+  ] },
+  { h2: "Fair play" },
+  { ul: [
+    "Work on your own. Help from another person, AI tools, calculators, search engines or other websites isn't allowed.",
+    "Don't share or post the questions while the championship is open.",
+    "To keep it fair, we look at signals such as unusually fast answers, leaving the test page, and entries from the same device or network. A person checks them - a signal on its own doesn't disqualify anyone (schools and families often share a network).",
+    "We may remove an entry or withhold a prize if we have good reason to believe these rules were broken. If you think we got it wrong, write to support@onegrasp.com and we'll look again.",
+  ] },
+  { h2: "Prizes" },
+  { ul: [
+    "A week's prize, if it has one, is shown on its championship page before you start - for example ₹3,000 for the winner of each class group. A week with no prize shown has no cash prize.",
+    "Results are provisional until the OneGrasp team publishes them, usually within a few days of the close.",
+    "Before a prize is paid we confirm the winner's identity, class and school or college. We may ask for a school or college ID card and speak to the winner (and, for under-18s, a parent or guardian) by phone or video.",
+    "For winners under 18, the prize is paid to a parent's or guardian's bank account or UPI ID, with their consent.",
+    "We aim to pay within 30 days of confirming a winner, by bank transfer or UPI. Prizes can't be exchanged or transferred, and any tax the law requires on winnings applies.",
+    "If a winner can't be reached, or doesn't complete the checks within 14 days of being contacted, the prize may go to the next eligible student.",
+  ] },
+  { h2: "Announcing winners" },
+  { p: "We show winners on the championship page as on the leaderboard (first name, last-name initial and class). We'll ask first - and, for under-18s, ask a parent or guardian - before using a full name, school name or photo anywhere else, such as on social media." },
+  { h2: "Changes" },
+  { p: "We may change, pause or cancel a week's championship - for example if something goes wrong technically. If that happens after it has opened, we'll say so on the championship page." },
+  { h2: "Contact" },
+  { p: "Questions about the championship or a result: **support@onegrasp.com**, **+91 89777 60442**." },
 ];
